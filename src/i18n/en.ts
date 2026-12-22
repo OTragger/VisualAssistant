@@ -243,7 +243,7 @@ const en: { [K in keyof Translations]: Translations[K] extends string ? string :
     modelLabel: 'Model',
     errors: {
       AUTH_REQUIRED: 'Please sign in to run AI analysis.',
-      AUTH_CONFIG_ERROR: 'The server Firebase configuration is incomplete. Please contact the administrator.'
+      AUTH_CONFIG_ERROR: 'The server Firebase configuration is incomplete. Please contact the administrator.',
       EMAIL_NOT_VERIFIED: 'Please verify your email address before running AI analysis.',
       INVALID_TOKEN: 'Your session expired. Please sign in again.',
       AI_NOT_CONFIGURED: 'The Gemini API key is not configured on the server yet.',
