@@ -241,7 +241,7 @@ const fr = {
     modelLabel: 'Modèle',
     errors: {
       AUTH_REQUIRED: 'Veuillez vous connecter pour lancer une analyse IA.',
-      AUTH_CONFIG_ERROR: 'La configuration Firebase du serveur est incomplète. Contactez l’administrateur.'
+      AUTH_CONFIG_ERROR: 'La configuration Firebase du serveur est incomplète. Contactez l’administrateur.',
       EMAIL_NOT_VERIFIED: 'Veuillez vérifier votre adresse e-mail avant d’utiliser l’analyse IA.',
       INVALID_TOKEN: 'Votre session a expiré. Veuillez vous reconnecter.',
       AI_NOT_CONFIGURED: 'La clé API Gemini n’est pas encore configurée sur le serveur.',
