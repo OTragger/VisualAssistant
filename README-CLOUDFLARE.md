@@ -16,12 +16,10 @@ npm install
 npm run dev
 ```
 
-The Cloudflare Vite plugin runs the Worker locally. Configure local secrets in `.dev.vars` (this file is ignored by Git):
+The Cloudflare Vite plugin runs the Worker locally. Configure the Gemini key locally in `.dev.vars` (this file is ignored by Git). The Firebase project ID and model are already supplied by `wrangler.jsonc`:
 
 ```dotenv
 GEMINI_API_KEY=your_gemini_api_key
-FIREBASE_PROJECT_ID=gen-lang-client-0003668871
-GEMINI_MODEL=gemini-3.8-flash
 ```
 
 ## Deploy
