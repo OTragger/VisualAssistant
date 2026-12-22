@@ -1,0 +1,6 @@
+{
+  "name": "Visual Assistant",
+  "description": "Universal visual troubleshooting and step-by-step guided problem-solving assistant powered by multimodal screenshot analysis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

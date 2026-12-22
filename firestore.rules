@@ -1,0 +1,330 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['fr', 'en'];
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'computer_os',
+        'software_config',
+        'web_dev',
+        'smartphone',
+        'websites',
+        'network_server',
+        'pro_software',
+        'interface_nav',
+        'other'
+      ];
+    }
+
+    function isValidStatus(status) {
+      return status in ['draft', 'active', 'resolved'];
+    }
+
+    function isValidSource(source) {
+      return source in ['upload', 'screen', 'clipboard'];
+    }
+
+    function isValidStepStatus(status) {
+      return status in ['pending', 'completed', 'verified', 'blocked'];
+    }
+
+    function isValidImageMeta(meta) {
+      return meta is map
+        && meta.keys().hasAll(['fileName', 'mimeType', 'originalSizeBytes', 'compressedSizeBytes', 'width', 'height'])
+        && meta.keys().hasOnly(['fileName', 'mimeType', 'originalSizeBytes', 'compressedSizeBytes', 'width', 'height'])
+        && meta.fileName is string && meta.fileName.size() <= 255
+        && meta.mimeType in ['image/png', 'image/jpeg', 'image/webp']
+        && meta.originalSizeBytes is int && meta.originalSizeBytes >= 0 && meta.originalSizeBytes <= 10485760
+        && meta.compressedSizeBytes is int && meta.compressedSizeBytes >= 0 && meta.compressedSizeBytes <= 10485760
+        && meta.width is int && meta.width > 0 && meta.width <= 10000
+        && meta.height is int && meta.height > 0 && meta.height <= 10000;
+    }
+
+    function isValidAnalysis(analysis) {
+      return analysis is map
+        && analysis.keys().hasAll([
+          'title', 'situationIdentified', 'environment', 'category',
+          'problemDiagnosis', 'confidence', 'confidenceReason', 'needsMoreInfo',
+          'factsObserved', 'assumptions', 'recommendedSolution',
+          'estimatedComplexity', 'warnings', 'steps'
+        ])
+        && analysis.keys().hasOnly([
+          'title', 'situationIdentified', 'environment', 'category',
+          'problemDiagnosis', 'confidence', 'confidenceReason', 'needsMoreInfo',
+          'clarificationQuestion', 'factsObserved', 'assumptions', 'recommendedSolution',
+          'estimatedComplexity', 'warnings', 'steps'
+        ])
+        && analysis.title is string && analysis.title.size() >= 1 && analysis.title.size() <= 200
+        && analysis.situationIdentified is string && analysis.situationIdentified.size() <= 1000
+        && analysis.environment is string && analysis.environment.size() <= 250
+        && isValidCategory(analysis.category)
+        && analysis.problemDiagnosis is string && analysis.problemDiagnosis.size() <= 1500
+        && analysis.confidence in ['high', 'medium', 'low']
+        && analysis.confidenceReason is string && analysis.confidenceReason.size() <= 500
+        && analysis.needsMoreInfo is bool
+        && (!('clarificationQuestion' in analysis) || (analysis.clarificationQuestion is string && analysis.clarificationQuestion.size() <= 600))
+        && analysis.factsObserved is list && analysis.factsObserved.size() <= 10
+        && (analysis.factsObserved.size() == 0 || analysis.factsObserved[0] is string)
+        && analysis.assumptions is list && analysis.assumptions.size() <= 8
+        && (analysis.assumptions.size() == 0 || analysis.assumptions[0] is string)
+        && analysis.recommendedSolution is string && analysis.recommendedSolution.size() <= 1200
+        && analysis.estimatedComplexity in ['simple', 'moderate', 'advanced']
+        && analysis.warnings is list && analysis.warnings.size() <= 6
+        && (analysis.warnings.size() == 0 || analysis.warnings[0] is string)
+        && analysis.steps is list && analysis.steps.size() <= 12;
+    }
+
+    function isValidAnalysisMeta(meta) {
+      return meta is map
+        && meta.keys().hasAll(['model', 'cached', 'analyzedAt'])
+        && meta.keys().hasOnly(['model', 'cached', 'analyzedAt'])
+        && meta.model is string && meta.model.size() <= 120
+        && meta.cached is bool
+        && meta.analyzedAt is string && meta.analyzedAt.size() <= 64;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'uiLanguage', 'aiLanguage', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'uiLanguage', 'aiLanguage', 'theme', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 254
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && isValidLanguage(data.uiLanguage)
+        && isValidLanguage(data.aiLanguage)
+        && data.theme in ['dark', 'light']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSession(data, sessionId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'description', 'category', 'status', 'source', 'language', 'currentStepIndex', 'imageMeta', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'description', 'category', 'status',
+          'source', 'language', 'currentStepIndex', 'imageMeta',
+          'analysis', 'analysisMeta', 'conversationSummary', 'resolvedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == sessionId
+        && isValidId(data.id)
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 2000
+        && isValidCategory(data.category)
+        && isValidStatus(data.status)
+        && isValidSource(data.source)
+        && isValidLanguage(data.language)
+        && data.currentStepIndex is int && data.currentStepIndex >= 0 && data.currentStepIndex <= 20
+        && isValidImageMeta(data.imageMeta)
+        && (!('analysis' in data) || isValidAnalysis(data.analysis))
+        && (!('analysisMeta' in data) || isValidAnalysisMeta(data.analysisMeta))
+        && (!('conversationSummary' in data) || (data.conversationSummary is string && data.conversationSummary.size() <= 1500))
+        && (!('resolvedAt' in data) || data.resolvedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isSessionOwner(sessionId) {
+      return isVerifiedUser()
+        && isValidId(sessionId)
+        && exists(/databases/$(database)/documents/sessions/$(sessionId))
+        && get(/databases/$(database)/documents/sessions/$(sessionId)).data.userId == request.auth.uid;
+    }
+
+    function isSessionOwnerForCreate(sessionId) {
+      return isVerifiedUser()
+        && isValidId(sessionId)
+        && existsAfter(/databases/$(database)/documents/sessions/$(sessionId))
+        && getAfter(/databases/$(database)/documents/sessions/$(sessionId)).data.userId == request.auth.uid;
+    }
+
+    function isValidStep(data) {
+      return data.keys().hasAll(['userId', 'stepNumber', 'title', 'instruction', 'expectedResult', 'requiresScreenshotVerification', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'userId', 'stepNumber', 'title', 'instruction', 'expectedResult',
+          'warning', 'requiresScreenshotVerification', 'status',
+          'alternateExplanation', 'userNote', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.stepNumber is int && data.stepNumber >= 1 && data.stepNumber <= 20
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.instruction is string && data.instruction.size() >= 1 && data.instruction.size() <= 1500
+        && data.expectedResult is string && data.expectedResult.size() >= 1 && data.expectedResult.size() <= 800
+        && (!('warning' in data) || (data.warning is string && data.warning.size() <= 600))
+        && data.requiresScreenshotVerification is bool
+        && isValidStepStatus(data.status)
+        && (!('alternateExplanation' in data) || (data.alternateExplanation is string && data.alternateExplanation.size() <= 1500))
+        && (!('userNote' in data) || (data.userNote is string && data.userNote.size() <= 1200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['userId', 'role', 'content', 'hadImage', 'needsScreenshot', 'createdAt'])
+        && data.keys().hasOnly([
+          'userId', 'role', 'content', 'action', 'hadImage',
+          'verificationStatus', 'factsObserved', 'recommendedNextAction',
+          'needsScreenshot', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() <= 3000
+        && (!('action' in data) || data.action in ['message', 'explain_differently', 'blocked', 'unexpected_result', 'verify_screenshot'])
+        && data.hadImage is bool
+        && (!('verificationStatus' in data) || data.verificationStatus in ['succeeded', 'partial', 'not_changed', 'new_issue', 'unclear'])
+        && (!('factsObserved' in data) || (data.factsObserved is list && data.factsObserved.size() <= 8 && (data.factsObserved.size() == 0 || data.factsObserved[0] is string)))
+        && (!('recommendedNextAction' in data) || data.recommendedNextAction in ['advance_step', 'retry_step', 'revise_steps', 'ask_clarification', 'mark_resolved', 'continue'])
+        && data.needsScreenshot is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['userId', 'rating', 'comment', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'sessionId', 'rating', 'comment', 'createdAt'])
+        && data.userId == request.auth.uid
+        && isValidId(data.userId)
+        && (!('sessionId' in data) || isValidId(data.sessionId))
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private user profiles (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoURL', 'uiLanguage', 'aiLanguage', 'theme', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // Troubleshooting sessions (no raw screenshots stored)
+    match /sessions/{sessionId} {
+      allow get: if isVerifiedUser() && isValidId(sessionId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(sessionId)
+        && isValidSession(incoming(), sessionId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(sessionId)
+        && existing().userId == request.auth.uid
+        && isValidSession(incoming(), sessionId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Edit session details
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'updatedAt']) ||
+          // Action: Attach or refresh analysis
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'status', 'analysis', 'analysisMeta', 'currentStepIndex', 'updatedAt']) ||
+          // Action: Advance guided step / conversation summary / resolve or reopen
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'currentStepIndex', 'conversationSummary', 'resolvedAt', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(sessionId) && existing().userId == request.auth.uid;
+
+      // Tracked resolution steps
+      match /steps/{stepId} {
+        allow get: if isVerifiedUser() && isValidId(sessionId) && isValidId(stepId) && existing().userId == request.auth.uid;
+        allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+        allow create: if isSessionOwnerForCreate(sessionId)
+          && isValidId(stepId)
+          && isValidStep(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSessionOwner(sessionId)
+          && isValidId(stepId)
+          && existing().userId == request.auth.uid
+          && isValidStep(incoming())
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'alternateExplanation', 'userNote', 'updatedAt'
+          ]);
+        allow delete: if isSessionOwner(sessionId) && isValidId(stepId) && existing().userId == request.auth.uid;
+      }
+
+      // Contextual follow-up messages (append-only except owner deletion)
+      match /messages/{messageId} {
+        allow get: if isVerifiedUser() && isValidId(sessionId) && isValidId(messageId) && existing().userId == request.auth.uid;
+        allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+        allow create: if isSessionOwnerForCreate(sessionId)
+          && isValidId(messageId)
+          && isValidMessage(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isSessionOwner(sessionId) && isValidId(messageId) && existing().userId == request.auth.uid;
+      }
+    }
+
+    // Owner-submitted feedback records
+    match /feedback/{feedbackId} {
+      allow get: if isVerifiedUser() && isValidId(feedbackId) && existing().userId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(feedbackId)
+        && isValidFeedback(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(feedbackId) && existing().userId == request.auth.uid;
+    }
+  }
+}

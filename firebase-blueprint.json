@@ -1,0 +1,314 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private user account profile and language/theme preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "uiLanguage": {
+          "type": "string",
+          "enum": ["fr", "en"]
+        },
+        "aiLanguage": {
+          "type": "string",
+          "enum": ["fr", "en"]
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "uiLanguage", "aiLanguage", "theme", "createdAt", "updatedAt"]
+    },
+    "Session": {
+      "title": "Troubleshooting Session",
+      "description": "Owner-scoped visual troubleshooting session metadata and validated diagnosis (no raw screenshots stored).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "computer_os",
+            "software_config",
+            "web_dev",
+            "smartphone",
+            "websites",
+            "network_server",
+            "pro_software",
+            "interface_nav",
+            "other"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "active", "resolved"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["upload", "screen", "clipboard"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["fr", "en"]
+        },
+        "currentStepIndex": {
+          "type": "integer"
+        },
+        "imageMeta": {
+          "type": "object"
+        },
+        "analysis": {
+          "type": "object"
+        },
+        "analysisMeta": {
+          "type": "object"
+        },
+        "conversationSummary": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "resolvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "description",
+        "category",
+        "status",
+        "source",
+        "language",
+        "currentStepIndex",
+        "imageMeta",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Step": {
+      "title": "Resolution Step",
+      "description": "Tracked troubleshooting step belonging to a user session.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "stepNumber": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "instruction": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "expectedResult": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 800
+        },
+        "warning": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "requiresScreenshotVerification": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "completed", "verified", "blocked"]
+        },
+        "alternateExplanation": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "userNote": {
+          "type": "string",
+          "maxLength": 1200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "stepNumber",
+        "title",
+        "instruction",
+        "expectedResult",
+        "requiresScreenshotVerification",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Message": {
+      "title": "Session Message",
+      "description": "Contextual conversation turn or screenshot verification result inside a session.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "action": {
+          "type": "string",
+          "enum": ["message", "explain_differently", "blocked", "unexpected_result", "verify_screenshot"]
+        },
+        "hadImage": {
+          "type": "boolean"
+        },
+        "verificationStatus": {
+          "type": "string",
+          "enum": ["succeeded", "partial", "not_changed", "new_issue", "unclear"]
+        },
+        "factsObserved": {
+          "type": "array"
+        },
+        "recommendedNextAction": {
+          "type": "string",
+          "enum": ["advance_step", "retry_step", "revise_steps", "ask_clarification", "mark_resolved", "continue"]
+        },
+        "needsScreenshot": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "role", "content", "hadImage", "needsScreenshot", "createdAt"]
+    },
+    "Feedback": {
+      "title": "User Feedback",
+      "description": "Owner-submitted troubleshooting outcome or app feedback.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rating": {
+          "type": "integer"
+        },
+        "comment": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "rating", "comment", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile and preferences strictly readable and writable by the owning user."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/Session" },
+      "description": "Troubleshooting sessions strictly scoped to resource.data.userId == request.auth.uid."
+    },
+    "/sessions/{sessionId}/steps/{stepId}": {
+      "schema": { "$ref": "#/entities/Step" },
+      "description": "Tracked guided resolution steps under a session owned by request.auth.uid."
+    },
+    "/sessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Follow-up conversation messages and screenshot verification records under a session."
+    },
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/Feedback" },
+      "description": "Optional owner-submitted session resolution feedback."
+    }
+  }
+}
