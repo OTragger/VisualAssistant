@@ -145,9 +145,11 @@ function errorResponse(error: unknown): Response {
   const err = error as { status?: number; code?: string; message?: string };
   const status = err.status === 413 ? 413 : err.status === 400 ? 400 : 500;
   const code = err.code ?? (status === 413 ? 'IMAGE_TOO_LARGE' : status === 400 ? 'INVALID_REQUEST' : 'INTERNAL_ERROR');
+  // Do not expose unexpected runtime/provider details to the client.
   const message =
-    err.message ??
-    (status === 500 ? 'An unexpected error occurred while processing the request.' : 'Invalid request.');
+    status >= 500
+      ? 'An unexpected error occurred while processing the request.'
+      : err.message ?? 'Invalid request.';
   return json({ ok: false, error: { code, message } }, status);
 }
 
