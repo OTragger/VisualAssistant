@@ -11,6 +11,7 @@ import { auth } from './firebase';
 
 export type ApiErrorCode =
   | 'AUTH_REQUIRED'
+  | 'AUTH_CONFIG_ERROR'
   | 'EMAIL_NOT_VERIFIED'
   | 'INVALID_TOKEN'
   | 'AI_NOT_CONFIGURED'
